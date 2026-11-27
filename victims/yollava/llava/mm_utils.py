@@ -230,6 +230,10 @@ def tokenizer_image_token_batch(prompts, tokenizer, image_token_index=IMAGE_TOKE
 def get_model_name_from_path(model_path):
     model_path = model_path.strip("/")
     model_paths = model_path.split("/")
+    # Anti-Persona: a Hugging Face snapshot folder (.../models--<org>--<name>/snapshots/<revision>) is named after its
+    # repository, so the loader and the chat template are the same as for a folder called <name>
+    if len(model_paths) >= 3 and model_paths[-2] == 'snapshots' and model_paths[-3].startswith('models--'):
+        return model_paths[-3].split('--')[-1]
     if model_paths[-1].startswith('checkpoint-'):
         return model_paths[-2] + "_" + model_paths[-1]
     else:

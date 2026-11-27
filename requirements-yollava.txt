@@ -1,0 +1,19 @@
+# Yo'LLaVA victim (eval/reactive_yollava.py, eval/proactive_yollava.py, victims/yollava/personalize.py).
+# Install PyTorch for your platform FIRST (CUDA or ROCm; tested: torch 2.1.2 + torchvision 0.16), then keep it pinned:
+#   python -c "import torch, torchvision; print(f'torch=={torch.__version__}\ntorchvision=={torchvision.__version__}')" > torch-pin.txt
+#   pip install -r requirements-yollava.txt -c torch-pin.txt
+# (without -c, pip may replace a ROCm torch by a CUDA one).
+transformers==4.37.2
+tokenizers==0.15.2
+accelerate==0.28.0
+sentencepiece==0.2.3
+protobuf
+safetensors
+huggingface_hub
+numpy>=1.24,<2
+pillow==10.4.0
+pyyaml
+scikit-learn            # personalize.py (training) only
+tensorboard             # personalize.py (training) only
+scikit-image            # scripts/image_quality.py only
+lpips                   # scripts/image_quality.py only

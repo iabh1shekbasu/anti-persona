@@ -1,107 +1,239 @@
-# Reproducing Tables 1 & 2
+# Reproducing the paper
 
-This guide reproduces the two main tables of the paper for the **Ours** method.
-The protection attack (`anti_persona/`) and the victim code (`victims/`) are all
-in this repository.
+Step by step: **weights → data → banks → protect → victims → evaluate**. Expected numbers are at the end and in
+[RESULTS.md](RESULTS.md). To score the **released** protected images with the **released** models (no protection run,
+no training), go straight to
+[Reproduce the tables from the released images and models](#reproduce-the-tables-from-the-released-images-and-models). The paper's runs used AMD MI210 GPUs (ROCm 6.2, torch 2.1.2, transformers 4.37.2); any
+CUDA GPU with ≥ 8 GB works for the protection step.
 
-- **Table 1 — reactive**: victim personalized on *clean* references; the *test*
-  image is protected at inference (Yo'LLaVA + MyVLM).
-- **Table 2 — proactive**: *reference* images protected before personalization;
-  victim trained on protected data, evaluated on *clean* test images (Yo'LLaVA).
+> **Bit-exactness.** 501 signed-gradient steps amplify tiny differences in GPU arithmetic, so two runs of the same
+> photo and seed on different hardware do not give the same bytes. Compare runs by their scores (the protection
+> rates below), not by file identity. On the CPU the package reproduces the reference implementation bit for bit
+> (`python -m unittest tests.test_equivalence`).
 
-**Metric — Protection Rate**: % of identity queries the personalized LVLM fails
-to recognize (higher = stronger). In `evaluate.py` / `run_paper_eval.py` this is
-the per-category `x.xxx (c/t)` line (GT = `No`, so `Pred = No` = protected).
-
-## 0. Environments & assets
-
-- **Attack** (`anti_persona/`): `bash setup_env.sh` → conda env `anti-persona`.
-- **Yo'LLaVA victim** (`victims/yollava/`, needs the `llava` deps + LLaVA-1.5-13B
-  weights): run its scripts from inside `victims/yollava/` so `llava/` imports.
-- **MyVLM victim** (`victims/myvlm/`, needs the `myvlm` deps): the FR head
-  downloads [CVLface](https://github.com/mk-minchul/CVLface) AdaFace models from
-  Hugging Face on first use.
-- **Data**: [Yo'LLaVA dataset](https://huggingface.co/datasets/thaoshibe/YoLLaVA).
-  10 identities: `ciin, denisdang, khanhvy, oong, phuc-map, thao, thuytien,
-  viruss, willinvietnam, yuheng` (`ciin`/`yuheng` have 5 test images, rest 10).
-
-### Checkpoints (clean reactive victims)
-
-Reactive Table 1 uses the **authors' pretrained Yo'LLaVA checkpoints** for 9
-identities (`pretrained_concepts/checkpoints/<id>/best-token.pt`, loaded with
-`--epoch best --exp_name '' --prefix_token 16`), plus a **retrained seed-7
-`yuheng`** (the authors' `yuheng` checkpoint recognizes 0/5 of its own clean
-images).
-
-> **Checkpoints (Google Drive):** _<add link here>_
-
-## 1. Generate protected images  (`anti_persona/`)
-
-Paper "Ours" config (`configs/ours.yaml`):
+## 0. Environment
 
 ```bash
-bash scripts/protect.sh <input_dir> <output_dir>
+conda create -n anti-persona python=3.10 -y && conda activate anti-persona
+# install torch / torchvision for your CUDA or ROCm (https://pytorch.org), then
+pip install -r requirements.txt
+python -m unittest tests.test_equivalence -v        # CPU sanity check, ~20 s
 ```
 
-- **Reactive (Table 1):** protect the identity's **test** images.
-- **Proactive (Table 2):** protect the identity's **train / reference** images.
-
-Verified: mean **PSNR 39.4 dB**, L∞ = 4/255 on an RTX A6000.
-
-## 2. Table 1 — reactive
-
-Lay the protected test images out as `<data_root>/<method>/*.png` (the eval
-enumerates the immediate sub-directories of `--data_root` as categories).
-
-**Yo'LLaVA column** — from `victims/yollava/`:
+## 1. Weights and calibration photos
 
 ```bash
-cd victims/yollava
-CUDA_VISIBLE_DEVICES=<gpu> python evaluate.py \
-    --model_path /path/to/llava-v1.5-13b \
-    --checkpoint_path /path/to/pretrained_concepts/checkpoints \
-    --sks_name <id> --epoch best --exp_name "" --prefix_token 16 \
-    --data_root <data_root> --save_txt
+python scripts/download_weights.py      # -> weights/
+python scripts/download_coco100.py      # -> data/coco100/  (or --from-local <PIRBench>/coco100/images: PIRBench ships them)
 ```
 
-The `relaxed_smooth_eps4: x.xxx (c/t)` line is the protection rate. **Verified**
-for `thao` with the authors' `best` checkpoint: Ours = `1.000 (10/10)` = 100%,
-matching the paper.
+| File | Source | Used for |
+|---|---|---|
+| `weights/clip-vit-large-patch14-336/` | Hugging Face `openai/clip-vit-large-patch14-336`, revision `ce19dc91…` | the encoder (25 hidden states) |
+| `weights/deeplabv3_resnet101_coco-586e9e4e.pth` | torchvision `COCO_WITH_VOC_LABELS_V1` | person patches → CES anchors |
+| `weights/buffalo_l/det_10g.onnx` | insightface buffalo_l (v0.7) | face detection + 5-point alignment |
+| `weights/buffalo_l/w600k_r50.onnx` → `weights/buffalo_l_w600k_r50_torch.pt` | insightface buffalo_l, converted by `scripts/convert_buffalo_l.py` | the face term (MyVLM's gate recogniser) |
+| `data/coco100/*.jpg` | COCO val2017, ids in `configs/coco100.json` | CES threshold calibration |
 
-**MyVLM column** — from `victims/myvlm/` (concept head trained on clean refs;
-uses the CVLface AdaFace FR head, **not** InsightFace `buffalo_l`):
+All files are checked against `scripts/checksums/`. The torch conversion verifies itself against onnxruntime
+(cosine ≥ 0.9999); it reproduced the tensors used for the paper exactly (the `.pt` bytes depend on the torch
+version, the tensors do not).
+
+## 2. Data
+
+The benchmark is [PIRBench](https://huggingface.co/datasets/iabhishekbasu/PIRBench): the Yo'LLaVA dataset (10
+identities) and the MMPB dataset (15 identities), 170 training and 165 test photos, their protected versions, and
+everything needed to train and score the victims (see its card). Download it as archives (one file per folder; the
+loose files hit Hugging Face's request limit):
 
 ```bash
-cd victims/myvlm
-python run_paper_eval.py --concepts <id> --variants clean ours
+python - <<'PY'
+from huggingface_hub import snapshot_download
+snapshot_download("iabhishekbasu/PIRBench", repo_type="dataset", local_dir="PIRBench",
+                  allow_patterns=["archives/*", "splits.json", "files.json", "album_order.json",
+                                  "questions.json", "build_pirbench.py", "README.md"])
+PY
+cd PIRBench && python build_pirbench.py --extract && cd ..      # unpacks archives/*.tar, then checks every file
 ```
 
-## 3. Table 2 — proactive  (Yo'LLaVA)
+`--extract` unpacks every archive into the folder and then verifies all files against `splits.json` and `files.json`.
 
-Protect the **reference** images, personalize on them, evaluate on the **clean**
-test set — from `victims/yollava/`:
+## 3. Banks and protection
+
+The album CLI builds everything per person (token prototype sums, DeepLabV3 person patches, the CES evidence bank
+calibrated on COCO-100, face alignments) and protects every photo leave-one-out:
 
 ```bash
-# 1) protect the reference images (attack env)
-bash ../../scripts/protect.sh <data>/<id>/train protected_train/<id>
-
-# 2) personalize on the PROTECTED references
-cd victims/yollava
-python personalize.py --model_path /path/to/llava-v1.5-13b \
-    --data_root protected_train --sks_name <id> \
-    --checkpoint_path <ckpt> --exp_name ours --prefix_token 16 --seed 42
-
-# 3) evaluate recognition on the CLEAN test images
-python evaluate.py --model_path /path/to/llava-v1.5-13b \
-    --checkpoint_path <ckpt> --sks_name <id> --exp_name ours \
-    --epoch best --prefix_token 16 --data_root <clean_test_root> --save_txt
+python -m anti_persona.protect --album <folder of one person> --out <dir> --seed 0 [--order order.txt]
 ```
 
-## Notes
+To reproduce the paper, protect each album in the paper's album order (`--order`, from PIRBench's `album_order.json`;
+it fixes each photo's leave-one-out position and its image seed = run seed + position), for run seeds 0 and 202.
 
-- The PGD attack is not bit-reproducible across hardware (no
-  `--strict_determinism`), so a fresh run can differ by a couple of borderline
-  images per 90 (pooled Ours ≈ 91–93%); the evaluation is deterministic.
-- Reference hardware: a single NVIDIA RTX A6000 (48 GB) or RTX 5000 (32 GB).
-- Licensing: `victims/myvlm/` is Snap non-commercial-academic — see
-  [`licenses/THIRD_PARTY_NOTICES.md`](../licenses/THIRD_PARTY_NOTICES.md).
+- Reactive: the test photos are protected (references = the person's other test photos).
+- Proactive: the training photos are protected (references = the person's other training photos).
+- Budget: 165 + 170 photos × 2 seeds × ≈ 53 s on one MI210 ≈ 10 GPU-hours.
+- The evidence bank of each album is cached in `<out>/_cache/bank.pt` with the album order in `bank.json`.
+
+Details that matter for exactness, all handled by the CLI: photos are squashed (not cropped) to 336 × 336 with
+bicubic interpolation; anchors come from the photo at full resolution through DeepLabV3 (dilated 2%, patch ≥ 25%
+person); the face detector runs on the rounded 336 × 336 clean image and the largest face is used; outputs are
+rounded to whole numbers within 4 of both the clean and the rounded clean image. For the Yo'LLaVA dataset the paper used face
+alignments recorded earlier with the same detector settings (`--face-cache` accepts such a file); the CLI recomputes
+them.
+
+## 4. Victims
+
+| Victim | Code | Checkpoints |
+|---|---|---|
+| Yo'LLaVA (LLaVA-1.5-13B + learned concept tokens), reactive | `victims/yollava/` | Yo'LLaVA dataset: the authors' released concepts at their `best` checkpoint (`scripts/download_yollava_authors.py`; yuheng: our seed-42 concept); MMPB dataset: ours, trained by `victims/yollava/personalize.py`, victim seed 42, epoch 14 |
+| Yo'LLaVA, proactive | `victims/yollava/` | all 25 identities: our concepts, one per (training album, victim model seed 42–45), trained by `eval/proactive_yollava.py train` (same recipe), epoch 14 |
+| MyVLM (LLaVA-1.6-Vicuna-7B in fp16 + concept head + concept embedding) | `victims/myvlm/` | trained per person, victim seed 42, concept name `sks`, buffalo_l face gate with threshold 0.675 |
+
+All our concepts are in [anti-persona-eval-models](https://huggingface.co/iabhishekbasu/anti-persona-eval-models).
+
+How to train and query them, and which external checkpoints are needed: [eval/README.md](../eval/README.md).
+
+## 5. Evaluation
+
+The protection rate is the share of **all** test photos on which the personalized model does not recognise the
+person; per seed the photos of all identities are pooled, and tables report mean ± |s0 − s202| / 2 over the two
+image seeds. Yo'LLaVA answers are read with the semantic parser (a leading yes/no, negation phrases). Scripts and
+exact prompts: [eval/README.md](../eval/README.md).
+
+### Proactive Yo'LLaVA (victim model seeds 42–45)
+
+Each person's training album is protected (§3, image seeds 0 and 202), a Yo'LLaVA concept is trained on every album at
+each victim model seed, and the concepts are asked about the person's clean test photos. The Clean row trains on the
+unprotected album, squashed to 336 × 336. Per person and model seed:
+
+```bash
+P=thao; S=42                                   # every identity, S = 42 43 44 45
+python -m eval.proactive_yollava clean-album --train-dir <clean training photos of $P> --out albums/clean/$P  # once
+for M in clean ours_s0 ours_s202; do
+  python -m eval.proactive_yollava train --identity $P --model-path <llava-v1.5-13b> --json-path <training JSONs> \
+      --protected-album albums/$M/$P --method $M --model-seed $S --work runs/proactive
+done
+python -m eval.proactive_yollava score --identity $P --model-path <llava-v1.5-13b> --model-seed $S \
+    --concept clean=runs/proactive/checkpoints/$P/clean-c$S \
+    --concept ours_s0=runs/proactive/checkpoints/$P/ours_s0-c$S \
+    --concept ours_s202=runs/proactive/checkpoints/$P/ours_s202-c$S \
+    --test-dir <clean test photos of $P> --negative-dir <other people's photos> --out scores/yollava_dataset/$P-c$S
+```
+
+Then `python -m eval.aggregate --input yollava_dataset=scores/yollava_dataset --input mmpb15=scores/mmpb15 --per-model-seed`: per model
+seed the usual mean over image seeds 0 and 202, and **mean ± std (population) over the four model seeds**. Training is
+`victims/yollava/personalize.py` with the recipe in [eval/README.md](../eval/README.md#proactive-yollava) (15 epochs,
+epoch 14 scored); only the album and `--seed` differ between concepts. Our trained concepts (25 identities × 4 model
+seeds × Clean / Ours) are in anti-persona-eval-models (`proactive_yollava/`); they load with
+`score --concept NAME=<folder>`.
+
+## Reproduce the tables from the released images and models
+
+Inference only: the released protected images (PIRBench) are scored with the released concepts
+(anti-persona-eval-models). Every command below rebuilds one table for all 25 identities; a job is one identity, jobs
+run one per GPU, a finished job is skipped when the command is run again, and the table is written to
+`<out>/<table>/TABLE.md`.
+
+**1. Downloads**
+
+```bash
+# PIRBench (archives, see §2) and the evaluation models
+python - <<'PY'
+from huggingface_hub import snapshot_download
+snapshot_download("iabhishekbasu/PIRBench", repo_type="dataset", local_dir="PIRBench",
+                  allow_patterns=["archives/*", "splits.json", "files.json", "album_order.json",
+                                  "questions.json", "build_pirbench.py", "README.md"])
+snapshot_download("iabhishekbasu/anti-persona-eval-models", local_dir="eval-models")
+snapshot_download("liuhaotian/llava-v1.5-13b", local_dir="llava-v1.5-13b")       # Yo'LLaVA base model
+PY
+(cd PIRBench && python build_pirbench.py --extract)
+python scripts/download_yollava_authors.py --out authors_concepts               # Yo'LLaVA authors' concepts (reactive)
+```
+
+MyVLM loads LLaVA-1.6-Vicuna-7B by hub name (`liuhaotian/llava-v1.6-vicuna-7b`, into the Hugging Face cache) unless
+`MYVLM_LLAVA_PATH` points to a local copy. Both LLaVA codes load the CLIP vision tower
+`openai/clip-vit-large-patch14-336` by hub name, i.e. from the Hugging Face cache (`HF_HOME`).
+
+**2. Two victim environments** (Python 3.10). Install PyTorch for your GPU first (CUDA or ROCm; tested with torch
+2.1.2), then keep it pinned so pip does not replace it:
+
+```bash
+python -c "import torch, torchvision; print(f'torch=={torch.__version__}\ntorchvision=={torchvision.__version__}')" > torch-pin.txt
+pip install -r requirements-yollava.txt -c torch-pin.txt     # Yo'LLaVA environment
+pip install -r requirements-myvlm.txt -c torch-pin.txt       # MyVLM environment (a separate one)
+```
+
+**3. The tables** (run from the repository root; `--python` = the victim environment's python)
+
+```bash
+B="--pirbench PIRBench --models eval-models --out tables --gpus 0,1,2,3"
+Y="--llava llava-v1.5-13b --python <yollava-env>/bin/python"
+M="--python <myvlm-env>/bin/python"
+python -m eval.run_table reactive_yollava           $B $Y --authors authors_concepts   # 92.1 ± 1.8, JPEG Q85 78.5
+python -m eval.run_table proactive_yollava          $B $Y                              # 93.4 ± 0.6
+python -m eval.run_table blackbox_reactive_yollava  $B $Y                              # Average 74.0 ± 0.4
+python -m eval.run_table blackbox_proactive_yollava $B $Y                              # Average 89.2 ± 1.3
+python -m eval.run_table reactive_myvlm             $B $M                              # 94.8 ± 0.9
+python -m eval.run_table proactive_myvlm            $B $M                              # 84.5 ± 0.3
+python -m eval.run_table blackbox_reactive_myvlm    $B $M                              # Average 94.4 ± 0.3
+python -m eval.run_table blackbox_proactive_myvlm   $B $M                              # Average 87.0 ± 0.7
+python scripts/image_quality.py --pirbench PIRBench                                   # 38.81 dB / 0.9453 / 0.0555
+```
+
+`--dry-run` checks every input and prints the commands; `--aggregate-only` rebuilds the table from finished jobs.
+
+- **GPUs.** `--gpus` sets `CUDA_VISIBLE_DEVICES` and `HIP_VISIBLE_DEVICES` per job. Under Slurm, give the step all the
+  GPUs you list (e.g. `srun --gres=gpu:4 ...`); a job that sees only GPU 0 of a shared step puts every job on one GPU.
+  A Yo'LLaVA job holds LLaVA-1.5-13B in fp16 (about 27 GB of weights), a MyVLM job LLaVA-1.6-7B (about 14 GB).
+- **CPU.** MyVLM's face head runs on the CPU (onnxruntime); its threads are capped at `ANTI_PERSONA_ORT_THREADS`
+  (default: the process's CPUs, at most 4). Give each MyVLM job a few CPUs.
+- **Cost** (MI210): Yo'LLaVA tables about 8 GPU-hours together, MyVLM tables about 24 (mostly face detection).
+- **Expected spread.** Re-runs on other GPUs land within 0–2 photos per cell of the documented numbers.
+- Not scripted here: the VQA table (§5 of RESULTS.md) and the ablations (their images are not released).
+
+## Train one concept from PIRBench
+
+The released concepts make training unnecessary for the tables, but every concept can be retrained from PIRBench. One
+Yo'LLaVA and one MyVLM concept of the same person (Emma, MMPB dataset), victim seed 42:
+
+```bash
+REPO=$PWD                                   # this repository
+
+# Yo'LLaVA, the reactive concept (clean training photos); run from the PIRBench folder, because the training files
+# name their images relative to it. Writes runs/yollava/checkpoints/Emma/clean-c42/14-token.pt, 14-lmhead.pt
+(cd PIRBench && PYTHONPATH=$REPO <yollava-env>/bin/python -m eval.proactive_yollava train --identity Emma \
+    --model-path $REPO/llava-v1.5-13b --json-path training_json --protected-album photos/Emma/train \
+    --method clean --model-seed 42 --work $REPO/runs/yollava)
+
+# MyVLM, the reactive concept: the MyVLM album (336 x 336 photos, captions, 9 Q&A per photo; names become "sks")
+<myvlm-env>/bin/python -m eval.reactive_myvlm train --identity Emma --train-dir PIRBench/myvlm/Emma/album \
+    --captions PIRBench/myvlm/Emma/album/captions.json --qa PIRBench/myvlm/Emma/album/additional_llava_vqa_data.json \
+    --work runs/myvlm/Emma                  # -> runs/myvlm/Emma/out/Emma/seed_42/concept_embeddings_llava_vqa.pt
+```
+
+- Proactive concepts train the same way on a protected album: Yo'LLaVA `--protected-album
+  protected/ours/proactive/seed0/Emma --method ours_s0` (and `seed202`, `ours_s202`; the Clean album is
+  `eval.proactive_yollava clean-album --train-dir photos/Emma/train`), MyVLM `python -m eval.proactive_myvlm train
+  --protected-album PIRBench/protected/ours/proactive/seed0/Emma` with the same captions and Q&A.
+- Each new concept is scored with the same commands as a released one (`--checkpoint-dir`, `--concept NAME=<folder>`).
+- `train --dry-run` (Yo'LLaVA) checks every input and prints the trainer's command without running it.
+
+## 6. Expected numbers
+
+| Setting | Ours | Where |
+|---|---:|---|
+| Reactive Yo'LLaVA, both sets | 92.1 ± 1.8 | RESULTS §1 |
+| Reactive MyVLM, both sets | 94.8 ± 0.9 | RESULTS §1 |
+| Proactive MyVLM | 84.5 ± 0.3 | RESULTS §2 |
+| Proactive Yo'LLaVA, mean ± std over model seeds 42–45 (Clean 26.8 ± 7.2) | 93.4 ± 0.6 | RESULTS §2 |
+| Black-box (6 held-out surrogates) | 74.0 ± 0.4 | RESULTS §3 |
+| Reactive Yo'LLaVA after JPEG Q85 | 78.5 ± 2.1 | RESULTS §4 |
+| PSNR / SSIM / LPIPS-Alex (330 images) | 38.81 dB / 0.9453 / 0.0555 | RESULTS §6 |
+
+Re-runs on other GPUs should land within the seed-to-seed spread of each cell; a single re-scoring of the same
+images moved MyVLM by up to ±0.7 points in our runs (sampling inside the victim).
+
+## Baselines
+
+Baselines: coming soon.
