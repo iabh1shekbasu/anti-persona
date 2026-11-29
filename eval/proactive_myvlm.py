@@ -55,7 +55,8 @@ def main():
             if not protected.is_file():
                 raise FileNotFoundError(protected)
             album[name] = protected
-        print(json.dumps(dict(checkpoint=str(M.train(a.identity, album, caps, qa, a.work)))))
+        ckpt = M.train(a.identity, album, caps, qa, a.work)
+        print(json.dumps(dict(checkpoint=str(ckpt) if ckpt is not None else None)))
         return
     from eval.yollava_victim import prepare_clean
     a.out.mkdir(parents=True, exist_ok=False)

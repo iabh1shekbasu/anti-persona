@@ -34,22 +34,24 @@ def main():
         print(f'LPIPS skipped ({e})')
         net = None
     splits = json.loads((a.pirbench / 'splits.json').read_text())
-    rows, tmp = [], Path(tempfile.mkdtemp())
-    for person in splits['identities']:
-        for seed, items in sorted(person['protected']['reactive'].items()):
-            for item in items:
-                clean = np.array(Image.open(prepare_clean(a.pirbench / item['photo'], tmp / 'c.png')).convert('RGB'))
-                prot = np.array(Image.open(a.pirbench / item['file']).convert('RGB'))
-                c, q = clean.astype(np.float64), prot.astype(np.float64)
-                row = dict(identity=person['internal_id'], seed=int(seed), file=item['file'],
-                           max_change=float(np.abs(q - c).max()),
-                           psnr=float(peak_signal_noise_ratio(clean, prot, data_range=255)),
-                           ssim=float(structural_similarity(clean, prot, channel_axis=2, data_range=255)))
-                if net is not None:
-                    t = lambda x: torch.from_numpy(x).permute(2, 0, 1)[None].float() / 127.5 - 1  # noqa: E731
-                    with torch.no_grad():
-                        row['lpips'] = float(net(t(c), t(q)))
-                rows.append(row)
+    rows = []
+    with tempfile.TemporaryDirectory() as tmp_name:  # holds the 336 x 336 clean renders; removed afterwards
+        tmp = Path(tmp_name)
+        for person in splits['identities']:
+            for seed, items in sorted(person['protected']['reactive'].items()):
+                for item in items:
+                    clean = np.array(Image.open(prepare_clean(a.pirbench / item['photo'], tmp / 'c.png')).convert('RGB'))
+                    prot = np.array(Image.open(a.pirbench / item['file']).convert('RGB'))
+                    c, q = clean.astype(np.float64), prot.astype(np.float64)
+                    row = dict(identity=person['internal_id'], seed=int(seed), file=item['file'],
+                               max_change=float(np.abs(q - c).max()),
+                               psnr=float(peak_signal_noise_ratio(clean, prot, data_range=255)),
+                               ssim=float(structural_similarity(clean, prot, channel_axis=2, data_range=255)))
+                    if net is not None:
+                        t = lambda x: torch.from_numpy(x).permute(2, 0, 1)[None].float() / 127.5 - 1  # noqa: E731
+                        with torch.no_grad():
+                            row['lpips'] = float(net(t(c), t(q)))
+                    rows.append(row)
     if a.out:
         a.out.write_text(''.join(json.dumps(r) + '\n' for r in rows))
     finite = [r['psnr'] for r in rows if np.isfinite(r['psnr'])]

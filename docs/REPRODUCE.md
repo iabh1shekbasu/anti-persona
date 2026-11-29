@@ -243,7 +243,7 @@ protected/ours/proactive/seed0/Emma --method ours_s0` (and `seed202`, `ours_s202
     --work runs/myvlm_proactive/ours_s0/Emma      # -> CONCEPT.json + out/Emma/seed_42/concept_embeddings_llava_vqa.pt
 ```
 
-If MyVLM refuses the album, the refusal rule ([eval/README.md](../eval/README.md#myvlm)) takes over and `CONCEPT.json`
+If MyVLM refuses the album, the refusal rule ([eval/README.md](../eval/README.md#myvlm-protocol)) takes over and `CONCEPT.json`
 records the dropped and the chosen photos.
 
 - **Retraining is deterministic on a fixed setup, not across setups.** Training the same concept twice with the same

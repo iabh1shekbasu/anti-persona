@@ -80,14 +80,14 @@ mean ± |s0 − s202| / 2. Overall, 165 photos.
 | ConvNeXt-V2-L (`F6_noX`) | 77.0 | 94.8 | 86.4 | 87.0 |
 | ViT-L/16, supervised (`F6_noW`) | 82.1 | 95.8 | 97.9 | 90.0 |
 | **Average, Ours** | **74.0 ± 0.4** | **94.4 ± 0.3** | **89.2 ± 1.3** | **87.0 ± 0.7** |
-| Clean | 20.6 | 31.5 | — | 17.0 |
+| Clean | 20.6 | 31.5 | 20.6 | 17.0 |
 
 - Reactive: the released concepts of `reactive_yollava/` (our seed-42, epoch-14 concepts, all 25 identities) and
   `reactive_myvlm/`; the Clean column is the same victims on the clean photos.
 - Proactive: concepts trained on the black-box protected albums, victim (model) seed 42; the Clean concepts are the
   white-box ones.
 - Average per dataset (Yo'LLaVA dataset / MMPB dataset): reactive Yo'LLaVA 70.6 ± 0.7 / 78.2 ± 0.0, reactive MyVLM
-  95.6 ± 0.4 / 93.1 ± 0.2, proactive MyVLM 87.9 ± 1.2 / 85.9 ± 0.1.
+  95.6 ± 0.4 / 93.1 ± 0.2, proactive Yo'LLaVA 85.4 ± 2.6 / 93.8 ± 0.2, proactive MyVLM 87.9 ± 1.2 / 85.9 ± 0.1.
 
 ## 4. Robustness to JPEG re-encoding (script: `reactive_yollava`)
 
@@ -101,7 +101,8 @@ Reactive Yo'LLaVA, overall; the protected PNG is re-encoded with PIL JPEG (4:4:4
 ## 5. VQA-style identity questions (reactive, both datasets)
 
 Share of photo × question answers that do not claim the identity (Yo'LLaVA: presence, who-choice, who, name
-questions; MyVLM: presence and who-choice). Every question is in PIRBench's `questions.json`.
+questions; MyVLM: presence and who-choice). Every question is in PIRBench's `questions.json`; this table has no
+`run_table` script.
 
 | | Yo'LLaVA | MyVLM |
 |---|---:|---:|
