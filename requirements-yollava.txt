@@ -18,4 +18,5 @@ pyyaml
 scikit-learn            # personalize.py (training) only
 tensorboard             # personalize.py (training) only
 scikit-image            # scripts/image_quality.py only
+opencv-python-headless==4.11.0.86   # tests.test_equivalence only
 lpips                   # scripts/image_quality.py only
