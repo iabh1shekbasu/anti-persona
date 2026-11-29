@@ -185,7 +185,8 @@ python -m eval.aggregate --input yollava_dataset=scores/yollava_dataset --input 
   the bordered-canvas fallback). The paper's proactive Yo'LLaVA jobs scored the Clean concept and one method's concept
   per job; `score` takes all concepts of one person and model seed in one job (each concept overwrites the same 17
   rows and decoding is greedy). None of this changes an answer.
-- Tested: the CPU tests (`python -m unittest discover -s eval/tests`, `python -m unittest tests.test_equivalence`)
+- Tested: the CPU tests (`python -m unittest discover -s eval/tests`, and `python -m unittest tests.test_equivalence` in the
+  method environment from `requirements.txt`)
   check the parsers and `aggregate.py` on recorded answers and the proactive Yo'LLaVA command line, training command
   and checkpoint checks. An independent run of every `run_table.py` table from a clean clone plus the two Hugging Face
   repositories reproduced the documented Ours and Clean numbers within 0–2 photos per cell.
