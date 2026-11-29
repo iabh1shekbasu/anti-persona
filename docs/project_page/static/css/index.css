@@ -2,7 +2,7 @@
    Look of the Nerfies template (Bulma 0.9.4, Google Sans titles, Noto Sans body, dark pill buttons),
    written from scratch for this page. Loaded after Bulma, so equal-specificity rules here win.
    Figure colour code (method figure legend): grey = clean / self, blue = token prototype,
-   violet = evidence anchors (CES), teal = face prototype. Results chart: blue = Ours, orange = baseline. */
+   violet = evidence anchors (CES), teal = face prototype. Results chart: blue = Ours. */
 
 :root {
   --bg: #f4f7fb;

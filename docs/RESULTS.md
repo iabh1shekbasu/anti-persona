@@ -2,11 +2,11 @@
 
 All numbers are the paper's final numbers for **Anti-Persona (Ours)** and for unprotected photos (**Clean**). They are
 **protection rates**: the percentage of **all** test photos on which the personalized model does **not** recognise the
-person (higher is better). Baselines: coming soon.
+person (higher is better).
 
 - **Benchmark:** [PIRBench](https://huggingface.co/datasets/iabhishekbasu/PIRBench), the Yo'LLaVA dataset (10
   identities, 90 test photos) + the MMPB dataset (15 identities, 75 test photos); 25 identities, 165 test photos.
-- **Models:** [anti-persona-eval-models](https://huggingface.co/iabhishekbasu/anti-persona-eval-models).
+- **Models:** [anti-persona-checkpoints](https://huggingface.co/iabhishekbasu/anti-persona-checkpoints).
 - **Seeds:** perturbation (image) seeds 0 and 202; victim model seed 42. `mean ± std` is over the two image seeds,
   with std = |s0 − s202| / 2. Exception: proactive Yo'LLaVA is run at victim model seeds 42–45 and reported as
   mean ± std (population) over the model seeds of the per-seed numbers.
@@ -101,8 +101,7 @@ Reactive Yo'LLaVA, overall; the protected PNG is re-encoded with PIL JPEG (4:4:4
 ## 5. VQA-style identity questions (reactive, both datasets)
 
 Share of photo × question answers that do not claim the identity (Yo'LLaVA: presence, who-choice, who, name
-questions; MyVLM: presence and who-choice). Every question is in PIRBench's `questions.json`; the scoring script of
-this table is not part of this release.
+questions; MyVLM: presence and who-choice). Every question is in PIRBench's `questions.json`.
 
 | | Yo'LLaVA | MyVLM |
 |---|---:|---:|
@@ -129,7 +128,7 @@ this table is not part of this release.
 | Clean (no protection) | 7.3 | 31.5 | 6.1 | 97.6 | – | – |
 
 All rows of this table were answered in the same scoring jobs; the full method's MyVLM cell reads 95.5 here and 94.8
-in the main table (two scoring runs of the same images). The ablation images are not part of the release.
+in the main table (two scoring runs of the same images).
 
 ## 8. Compute cost (one AMD MI210, per 336 × 336 image)
 

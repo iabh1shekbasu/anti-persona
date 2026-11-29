@@ -9,6 +9,7 @@
 
 <sup>1</sup>MBZUAI &nbsp;&nbsp; <sup>2</sup>Michigan State University &nbsp;&nbsp; 
 
+<a href="https://arxiv.org/abs/2610.01944"><img src="https://img.shields.io/badge/arXiv-2610.01944-b31b1b?logo=arxiv&logoColor=white" alt="arXiv"></a>
 <a href="https://abasu.ai/anti-persona/"><img src="https://img.shields.io/badge/Project-Page-2f80ed?logo=googlechrome&logoColor=white" alt="Project page"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green" alt="License"></a>
 
@@ -17,9 +18,9 @@
 ## 🔥 News
 
 - **2026-11** Code of the method and the evaluation is released.
-- **2026-11** The benchmark ([PIRBench](https://huggingface.co/datasets/iabhishekbasu/PIRBench)) and the evaluation models
-  ([anti-persona-eval-models](https://huggingface.co/iabhishekbasu/anti-persona-eval-models)) are released on Hugging Face.
-- **Coming soon:** the paper and the baselines.
+- **2026-11** The benchmark ([PIRBench](https://huggingface.co/datasets/iabhishekbasu/PIRBench)) and the checkpoints
+  ([anti-persona-checkpoints](https://huggingface.co/iabhishekbasu/anti-persona-checkpoints)) are released on Hugging Face.
+- **2026-10** The paper is on [arXiv](https://arxiv.org/abs/2610.01944).
 
 ## TL;DR
 
@@ -35,7 +36,7 @@ Suppression (CES)**.
 ## 📈 Results
 
 Protection rate on 25 identities (165 test photos): % of all test photos the personalized model does **not** recognize (↑),
-mean ± std over two image seeds (proactive Yo'LLaVA: over victim model seeds 42–45). Baselines: coming soon. Full
+mean ± std over two image seeds (proactive Yo'LLaVA: over victim model seeds 42–45). Full
 tables in [docs/RESULTS.md](docs/RESULTS.md).
 
 | Setting | **Anti-Persona** | No protection |
@@ -55,7 +56,8 @@ models by `python -m eval.run_table <table>` ([docs/REPRODUCE.md](docs/REPRODUCE
 
 ```bash
 git clone https://github.com/iabh1shekbasu/anti-persona && cd anti-persona
-pip install -r requirements.txt                # Python 3.10, PyTorch 2.1 (CUDA or ROCm)
+# first PyTorch 2.1.2 for your GPU (CUDA or ROCm; exact lines in docs/REPRODUCE.md §0), then
+pip install -r requirements.txt                # Python 3.10
 python scripts/download_weights.py             # CLIP ViT-L/14-336, DeepLabV3, buffalo_l (sha256-checked)
 python scripts/download_coco100.py             # 100 COCO photos for calibration
 
@@ -72,9 +74,8 @@ Each photo is protected using the person's other photos as references. One photo
 | | |
 |---|---|
 | [**PIRBench**](https://huggingface.co/datasets/iabhishekbasu/PIRBench) (dataset) | 25 identities: the Yo'LLaVA dataset (10) and the MMPB dataset (15); 170 training and 165 test photos, their Anti-Persona-protected versions (image seeds 0 and 202; reactive, proactive, black-box), and what is needed to train and score the victims (Yo'LLaVA training files and negatives, MyVLM captions and Q&A, target-absent photos, album order, questions, COCO-100, face detections) |
-| [**anti-persona-eval-models**](https://huggingface.co/iabhishekbasu/anti-persona-eval-models) (model) | the personalized Yo'LLaVA and MyVLM concepts used for evaluation: reactive (trained on clean photos) and proactive (trained on the Clean or the protected album); every folder has a `MANIFEST.json` with the sha256 of each file |
+| [**anti-persona-checkpoints**](https://huggingface.co/iabhishekbasu/anti-persona-checkpoints) (model) | the personalized Yo'LLaVA and MyVLM concepts used for evaluation: reactive (trained on clean photos) and proactive (trained on the Clean or the protected album); every folder has a `MANIFEST.json` with the sha256 of each file |
 
-Clean and Ours only; model seeds 42–45.
 
 ```bash
 python - <<'PY'
@@ -82,13 +83,13 @@ from huggingface_hub import snapshot_download
 snapshot_download("iabhishekbasu/PIRBench", repo_type="dataset", local_dir="PIRBench",   # archives, one per folder
                   allow_patterns=["archives/*", "splits.json", "files.json", "album_order.json",
                                   "questions.json", "build_pirbench.py", "README.md"])
-snapshot_download("iabhishekbasu/anti-persona-eval-models", local_dir="eval-models")
+snapshot_download("iabhishekbasu/anti-persona-checkpoints", local_dir="checkpoints")
 PY
 (cd PIRBench && python build_pirbench.py --extract)        # unpack and check every file
 ```
 
 Every table of [docs/RESULTS.md](docs/RESULTS.md) is rebuilt from these two downloads, inference only, by one command
-per table (`python -m eval.run_table <table> --pirbench PIRBench --models eval-models ...`; see
+per table (`python -m eval.run_table <table> --pirbench PIRBench --models checkpoints ...`; see
 [docs/REPRODUCE.md](docs/REPRODUCE.md#reproduce-the-tables-from-the-released-images-and-models)). Both repositories are
 CC BY-NC-SA 4.0; the MMPB photos keep the terms of [MMPB](https://huggingface.co/datasets/snu-aidas/MMPB).
 
@@ -106,9 +107,13 @@ CC BY-NC-SA 4.0; the MMPB photos keep the terms of [MMPB](https://huggingface.co
 
 ```bibtex
 @misc{basu2026antipersona,
-  title         = {Anti-Persona: Disrupting Unauthorized Identity Binding and Recognition in Personalized Vision--Language Models},
-  author        = {Basu, Abhishek and Shamshad, Fahad and Nandakumar, Karthik},
-  year          = {2026}
+      title={Anti-Persona: Disrupting Unauthorized Identity Binding and Recognition in Personalized Vision--Language Models}, 
+      author={Abhishek Basu and Fahad Shamshad and Karthik Nandakumar},
+      year={2026},
+      eprint={2610.01944},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2610.01944}, 
 }
 ```
 

@@ -16,7 +16,7 @@ The captions / Q&A files are the per-photo MyVLM training texts (one caption lis
 training photo; the person's name is replaced by "sks" automatically). Clean test photos are scored as 336 x 336 PNGs
 prepared like the protection code reads them, so clean and protected photos have the same geometry.
 --checkpoint-dir: MyVLM's <work>/out/<identity>/seed_42, or a released concept folder holding
-concept_embeddings_llava_vqa.pt (anti-persona-eval-models: reactive_myvlm/<dataset>/<identity>).
+concept_embeddings_llava_vqa.pt (anti-persona-checkpoints: reactive_myvlm/<dataset>/<identity>).
 records.jsonl rows: role (clean / absent / <arm>), raw answer, recognised (MyVLM probe parser), gate, distance.
 """
 import argparse

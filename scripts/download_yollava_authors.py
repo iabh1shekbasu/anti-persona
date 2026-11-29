@@ -1,7 +1,7 @@
 """Download and check the Yo'LLaVA authors' released concepts used for reactive Yo'LLaVA on the Yo'LLaVA dataset.
 
 The paper scores the authors' ``best`` checkpoint (``best-token.pt``, ``best-lmhead.pt``) of the nine Yo'LLaVA-dataset
-identities other than yuheng (yuheng uses our concept from anti-persona-eval-models). The files are in the authors'
+identities other than yuheng (yuheng uses our concept from anti-persona-checkpoints). The files are in the authors'
 "pretrained concepts" Google Drive folder (github.com/WisconsinAIVision/YoLLaVA, folder
 https://drive.google.com/drive/folders/1bqM5y0-Kw26R5T4kfaeUAZzeKqIdREdU, ``pretrained_concepts/<id>/``); every file is
 checked against scripts/checksums/yollava_authors.sha256.

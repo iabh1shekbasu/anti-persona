@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "Anti-Persona"
+repository-code: "https://github.com/iabh1shekbasu/anti-persona"
+license: MIT
+authors:
+  - family-names: Basu
+    given-names: Abhishek
+  - family-names: Shamshad
+    given-names: Fahad
+  - family-names: Nandakumar
+    given-names: Karthik
+preferred-citation:
+  type: article
+  title: "Anti-Persona: Disrupting Unauthorized Identity Binding and Recognition in Personalized Vision--Language Models"
+  authors:
+    - family-names: Basu
+      given-names: Abhishek
+    - family-names: Shamshad
+      given-names: Fahad
+    - family-names: Nandakumar
+      given-names: Karthik
+  year: 2026
+  journal: "arXiv preprint"
+  identifiers:
+    - type: other
+      value: "arXiv:2610.01944"
+  url: "https://arxiv.org/abs/2610.01944"

@@ -1,7 +1,7 @@
-"""Score the RELEASED protected images with the RELEASED evaluation models and rebuild one table of the paper, for all
+"""Score the RELEASED protected images with the RELEASED checkpoints and rebuild one table of the paper, for all
 25 identities of PIRBench (inference only; no training).
 
-  python -m eval.run_table TABLE --pirbench <PIRBench folder> --models <anti-persona-eval-models folder> \
+  python -m eval.run_table TABLE --pirbench <PIRBench folder> --models <anti-persona-checkpoints folder> \
       --out <results folder> [--llava <llava-v1.5-13b folder>] [--authors <Yo'LLaVA authors' concepts folder>] \
       [--python <victim env python>] [--gpus 0,1,2,3] [--identity ID ...] [--dry-run] [--aggregate-only]
 
@@ -225,7 +225,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('table', choices=TABLES)
     p.add_argument('--pirbench', required=True, type=Path, help='the PIRBench dataset folder')
-    p.add_argument('--models', required=True, type=Path, help='the anti-persona-eval-models folder')
+    p.add_argument('--models', required=True, type=Path, help='the anti-persona-checkpoints folder')
     p.add_argument('--out', required=True, type=Path)
     p.add_argument('--llava', help="LLaVA-1.5-13B folder (Yo'LLaVA tables)")
     p.add_argument('--authors', help="Yo'LLaVA authors' released concepts, one folder per identity (reactive_yollava)")
