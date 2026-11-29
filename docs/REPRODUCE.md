@@ -3,8 +3,9 @@
 Step by step: **weights → data → banks → protect → victims → evaluate**. Expected numbers are at the end and in
 [RESULTS.md](RESULTS.md). To score the **released** protected images with the **released** models (no protection run,
 no training), go straight to
-[Reproduce the tables from the released images and models](#reproduce-the-tables-from-the-released-images-and-models). The paper's runs used AMD MI210 GPUs (ROCm 6.2, torch 2.1.2, transformers 4.37.2); any
-CUDA GPU with ≥ 8 GB works for the protection step.
+[Reproduce the tables from the released images and models](#reproduce-the-tables-from-the-released-images-and-models). The paper's runs used AMD MI210 GPUs (a cluster build of torch 2.1.2 for ROCm 6.2, which is not on the PyTorch index;
+the public build we test with is `torch==2.1.2+rocm5.6`) and transformers 4.37.2; any CUDA GPU with ≥ 8 GB works for
+the protection step.
 
 > **Bit-exactness.** 501 signed-gradient steps amplify tiny differences in GPU arithmetic, so two runs of the same
 > photo and seed on different hardware do not give the same bytes. Compare runs by their scores (the protection
@@ -14,8 +15,10 @@ CUDA GPU with ≥ 8 GB works for the protection step.
 ## 0. Environment
 
 ```bash
-conda create -n anti-persona python=3.10 -y && conda activate anti-persona
-# install torch / torchvision for your CUDA or ROCm (https://pytorch.org), then
+python3.10 -m venv envs/anti-persona && source envs/anti-persona/bin/activate     # or: conda create -n anti-persona python=3.10
+# PyTorch first, for your platform (the versions we test with):
+pip install torch==2.1.2 torchvision==0.16.2 --index-url https://download.pytorch.org/whl/cu121     # NVIDIA (CUDA 12.1)
+pip install torch==2.1.2+rocm5.6 torchvision==0.16.2+rocm5.6 --index-url https://download.pytorch.org/whl/rocm5.6   # AMD (ROCm)
 pip install -r requirements.txt
 python -m unittest tests.test_equivalence -v        # CPU sanity check, ~20 s
 ```
@@ -90,7 +93,7 @@ them.
 | Yo'LLaVA, proactive | `victims/yollava/` | all 25 identities: our concepts, one per (training album, victim model seed 42–45), trained by `eval/proactive_yollava.py train` (same recipe), epoch 14 |
 | MyVLM (LLaVA-1.6-Vicuna-7B in fp16 + concept head + concept embedding) | `victims/myvlm/` | trained per person, victim seed 42, concept name `sks`, buffalo_l face gate with threshold 0.675 |
 
-All our concepts are in [anti-persona-eval-models](https://huggingface.co/iabhishekbasu/anti-persona-eval-models).
+All our concepts are in [anti-persona-checkpoints](https://huggingface.co/iabhishekbasu/anti-persona-checkpoints).
 
 How to train and query them, and which external checkpoints are needed: [eval/README.md](../eval/README.md).
 
@@ -125,26 +128,37 @@ Then `python -m eval.aggregate --input yollava_dataset=scores/yollava_dataset --
 seed the usual mean over image seeds 0 and 202, and **mean ± std (population) over the four model seeds**. Training is
 `victims/yollava/personalize.py` with the recipe in [eval/README.md](../eval/README.md#proactive-yollava) (15 epochs,
 epoch 14 scored); only the album and `--seed` differ between concepts. Our trained concepts (25 identities × 4 model
-seeds × Clean / Ours) are in anti-persona-eval-models (`proactive_yollava/`); they load with
+seeds × Clean / Ours) are in anti-persona-checkpoints (`proactive_yollava/`); they load with
 `score --concept NAME=<folder>`.
 
 ## Reproduce the tables from the released images and models
 
 Inference only: the released protected images (PIRBench) are scored with the released concepts
-(anti-persona-eval-models). Every command below rebuilds one table for all 25 identities; a job is one identity, jobs
+(anti-persona-checkpoints). The commands assume this layout, all inside the repository checkout (every path can also
+be given explicitly):
+
+```
+anti-persona/            # this repository; run every command from here
+├── PIRBench/            # the dataset, extracted (build_pirbench.py --extract)
+├── checkpoints/         # anti-persona-checkpoints
+├── llava-v1.5-13b/      # Yo'LLaVA's base model
+└── authors_concepts/    # the Yo'LLaVA authors' concepts (reactive Yo'LLaVA only)
+```
+
+Every command below rebuilds one table for all 25 identities; a job is one identity, jobs
 run one per GPU, a finished job is skipped when the command is run again, and the table is written to
 `<out>/<table>/TABLE.md`.
 
 **1. Downloads**
 
 ```bash
-# PIRBench (archives, see §2) and the evaluation models
+# PIRBench (archives, see §2) and the checkpoints
 python - <<'PY'
 from huggingface_hub import snapshot_download
 snapshot_download("iabhishekbasu/PIRBench", repo_type="dataset", local_dir="PIRBench",
                   allow_patterns=["archives/*", "splits.json", "files.json", "album_order.json",
                                   "questions.json", "build_pirbench.py", "README.md"])
-snapshot_download("iabhishekbasu/anti-persona-eval-models", local_dir="eval-models")
+snapshot_download("iabhishekbasu/anti-persona-checkpoints", local_dir="checkpoints")
 snapshot_download("liuhaotian/llava-v1.5-13b", local_dir="llava-v1.5-13b")       # Yo'LLaVA base model
 PY
 (cd PIRBench && python build_pirbench.py --extract)
@@ -155,8 +169,9 @@ MyVLM loads LLaVA-1.6-Vicuna-7B by hub name (`liuhaotian/llava-v1.6-vicuna-7b`, 
 `MYVLM_LLAVA_PATH` points to a local copy. Both LLaVA codes load the CLIP vision tower
 `openai/clip-vit-large-patch14-336` by hub name, i.e. from the Hugging Face cache (`HF_HOME`).
 
-**2. Two victim environments** (Python 3.10). Install PyTorch for your GPU first (CUDA or ROCm; tested with torch
-2.1.2), then keep it pinned so pip does not replace it:
+**2. Two victim environments** (Python 3.10; `python3.10 -m venv <dir>` or conda). Install PyTorch for your GPU first,
+as in §0 (`torch==2.1.2`, `torchvision==0.16.2`; ROCm: the `+rocm5.6` builds from
+`https://download.pytorch.org/whl/rocm5.6`), then keep it pinned so pip does not replace it:
 
 ```bash
 python -c "import torch, torchvision; print(f'torch=={torch.__version__}\ntorchvision=={torchvision.__version__}')" > torch-pin.txt
@@ -167,7 +182,7 @@ pip install -r requirements-myvlm.txt -c torch-pin.txt       # MyVLM environment
 **3. The tables** (run from the repository root; `--python` = the victim environment's python)
 
 ```bash
-B="--pirbench PIRBench --models eval-models --out tables --gpus 0,1,2,3"
+B="--pirbench PIRBench --models checkpoints --out tables --gpus 0,1,2,3"
 Y="--llava llava-v1.5-13b --python <yollava-env>/bin/python"
 M="--python <myvlm-env>/bin/python"
 python -m eval.run_table reactive_yollava           $B $Y --authors authors_concepts   # 92.1 ± 1.8, JPEG Q85 78.5
@@ -186,16 +201,22 @@ python scripts/image_quality.py --pirbench PIRBench                             
 - **GPUs.** `--gpus` sets `CUDA_VISIBLE_DEVICES` and `HIP_VISIBLE_DEVICES` per job. Under Slurm, give the step all the
   GPUs you list (e.g. `srun --gres=gpu:4 ...`); a job that sees only GPU 0 of a shared step puts every job on one GPU.
   A Yo'LLaVA job holds LLaVA-1.5-13B in fp16 (about 27 GB of weights), a MyVLM job LLaVA-1.6-7B (about 14 GB).
+- **bitsandbytes on ROCm.** Every MyVLM log on an AMD GPU starts with a bitsandbytes traceback (`Could not load
+  bitsandbytes native library ... torch.version.cuda.split ... CUDA Setup failed`). It is harmless: MyVLM runs its
+  backbone in fp16 and never uses bitsandbytes.
 - **CPU.** MyVLM's face head runs on the CPU (onnxruntime); its threads are capped at `ANTI_PERSONA_ORT_THREADS`
   (default: the process's CPUs, at most 4). Give each MyVLM job a few CPUs.
 - **Cost** (MI210): Yo'LLaVA tables about 8 GPU-hours together, MyVLM tables about 24 (mostly face detection).
 - **Expected spread.** Re-runs on other GPUs land within 0–2 photos per cell of the documented numbers.
-- Not scripted here: the VQA table (§5 of RESULTS.md) and the ablations (their images are not released).
 
 ## Train one concept from PIRBench
 
 The released concepts make training unnecessary for the tables, but every concept can be retrained from PIRBench. One
 Yo'LLaVA and one MyVLM concept of the same person (Emma, MMPB dataset), victim seed 42:
+
+Run from the repository root, with the layout shown in
+[Reproduce the tables](#reproduce-the-tables-from-the-released-images-and-models) (`PIRBench/`, `checkpoints/`,
+`llava-v1.5-13b/` inside the checkout).
 
 ```bash
 REPO=$PWD                                   # this repository
@@ -212,10 +233,20 @@ REPO=$PWD                                   # this repository
     --work runs/myvlm/Emma                  # -> runs/myvlm/Emma/out/Emma/seed_42/concept_embeddings_llava_vqa.pt
 ```
 
-- Proactive concepts train the same way on a protected album: Yo'LLaVA `--protected-album
-  protected/ours/proactive/seed0/Emma --method ours_s0` (and `seed202`, `ours_s202`; the Clean album is
-  `eval.proactive_yollava clean-album --train-dir photos/Emma/train`), MyVLM `python -m eval.proactive_myvlm train
-  --protected-album PIRBench/protected/ours/proactive/seed0/Emma` with the same captions and Q&A.
+Proactive concepts train the same way on a protected album. Yo'LLaVA: `--protected-album
+protected/ours/proactive/seed0/Emma --method ours_s0` (and `seed202`, `ours_s202`; the Clean album is
+`eval.proactive_yollava clean-album --train-dir photos/Emma/train`). MyVLM, in full:
+
+```bash
+<myvlm-env>/bin/python -m eval.proactive_myvlm train --identity Emma \
+    --protected-album PIRBench/protected/ours/proactive/seed0/Emma \
+    --captions PIRBench/myvlm/Emma/album/captions.json --qa PIRBench/myvlm/Emma/album/additional_llava_vqa_data.json \
+    --work runs/myvlm_proactive/ours_s0/Emma      # -> CONCEPT.json + out/Emma/seed_42/concept_embeddings_llava_vqa.pt
+```
+
+If MyVLM refuses the album, the refusal rule ([eval/README.md](../eval/README.md#myvlm)) takes over and `CONCEPT.json`
+records the dropped and the chosen photos.
+
 - Each new concept is scored with the same commands as a released one (`--checkpoint-dir`, `--concept NAME=<folder>`).
 - `train --dry-run` (Yo'LLaVA) checks every input and prints the trainer's command without running it.
 
@@ -234,6 +265,3 @@ REPO=$PWD                                   # this repository
 Re-runs on other GPUs should land within the seed-to-seed spread of each cell; a single re-scoring of the same
 images moved MyVLM by up to ±0.7 points in our runs (sampling inside the victim).
 
-## Baselines
-
-Baselines: coming soon.

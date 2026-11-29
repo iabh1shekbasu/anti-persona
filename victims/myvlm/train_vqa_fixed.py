@@ -10,7 +10,7 @@ run UNCHANGED, with two in-process changes (MyVLM's files are not edited).
    whole concept when a sampled photo shows several faces of which (a) none or (b) more than one matches the photos
    that show a single face, and (c) fails when no sampled photo shows exactly one face. Here:
      * MyVLM's own ``load_data`` runs FIRST, unchanged. If it succeeds its result is used, so a concept that MyVLM
-       trains anyway is trained exactly as before (same photos, same RNG stream: byte-identical checkpoint).
+       trains anyway is trained exactly as before (same photos, same RNG stream: byte-identical checkpoint on the same software stack and GPU).
      * Only if it refuses: the RNG state saved before the call is restored and the same photos are sampled again.
        The single-face photos of the WHOLE album are the anchors; a photo is usable if it shows one face, or several
        faces of which exactly one matches an anchor (MyVLM's own test, cosine > 1 - threshold). An unusable photo is

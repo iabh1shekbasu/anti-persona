@@ -9,7 +9,7 @@ command per table, all 25 identities, one job per GPU, then the table. See
 and the downloads.
 
 ```bash
-python -m eval.run_table reactive_yollava --pirbench <PIRBench> --models <anti-persona-eval-models> \
+python -m eval.run_table reactive_yollava --pirbench <PIRBench> --models <anti-persona-checkpoints> \
     --llava <llava-v1.5-13b> --authors <authors' concepts> --out tables --gpus 0,1,2,3
 ```
 
@@ -23,7 +23,7 @@ python -m eval.run_table reactive_yollava --pirbench <PIRBench> --models <anti-p
 | `reactive_myvlm.py` | `train` the clean victim of one identity; `score` clean / protected / target-absent photos. |
 | `proactive_myvlm.py` | `train` one concept per protected album; `score` the concepts on the clean test photos. |
 | `aggregate.py` | Answer files to table cells: % of all test photos not recognised, mean ± std over image seeds 0 and 202 (proactive Yo'LLaVA: over victim model seeds 42–45); `--average` adds the black-box Average row. |
-| `run_table.py` | One table of the paper from PIRBench + anti-persona-eval-models: builds and runs the per-identity jobs (one per GPU, resumable) and aggregates them. |
+| `run_table.py` | One table of the paper from PIRBench + anti-persona-checkpoints: builds and runs the per-identity jobs (one per GPU, resumable) and aggregates them. |
 | `tests/test_semantic_parser.py` | CPU test of the Yo'LLaVA and MyVLM parsers on 58 answers recorded in the paper's scoring jobs + 31 edge cases. |
 | `tests/test_proactive_yollava.py` | CPU test of the model-seed aggregation (reproduces the paper's proactive Yo'LLaVA cells from counts of recorded answers), the proactive command line, its training command and the checkpoint checks. |
 
@@ -81,7 +81,8 @@ exactly, e.g. Ours reactive Yo'LLaVA 92.1 ± 1.8 and reactive MyVLM 94.8 ± 0.9 
   docstring); 200 steps, lr 1.0, reg_lambda 10, batch min(2, kept photos), victim seed 42. A training photo without a
   buffalo_l face is dropped (MyVLM's own rule). When MyVLM refuses a person because a sampled photo shows several faces
   and none (or several) match the person's single-face photos, that photo is replaced by the next usable photo of the
-  album (MyVLM runs unchanged first, so every concept it trains anyway is byte-identical; the paper needed the rule for
+  album (MyVLM runs unchanged first, so every concept it trains anyway is unchanged, byte-identical on the same software
+  stack and GPU; the paper needed the rule for
   4 white-box and 71 black-box Ours albums and no Clean album). A concept is UNTRAINABLE only if no photo is usable; it
   is recorded in `<work>/CONCEPT.json` and `train` returns no checkpoint.
 - Inference: `inference/run_myvlm_inference.py` (through `victims/myvlm/infer_myvlm.py`) at iteration 199, prompt
@@ -150,7 +151,7 @@ python -m eval.aggregate --input yollava_dataset=scores/yollava_dataset --input 
   (Yo'LLaVA dataset / MMPB dataset: Ours 92.4 ± 1.1 / 94.7 ± 2.0, Clean 22.5 ± 5.9 / 32.0 ± 8.7).
   `tests/test_proactive_yollava.py` reproduces these cells from counts of the recorded answers.
 - All 25 identities use our concepts here (the Yo'LLaVA authors' checkpoints are used in reactive only).
-- **Our concept checkpoints**: [anti-persona-eval-models](https://huggingface.co/iabhishekbasu/anti-persona-eval-models),
+- **Our concept checkpoints**: [anti-persona-checkpoints](https://huggingface.co/iabhishekbasu/anti-persona-checkpoints),
   `proactive_yollava/seed{42..45}/{clean,ours_s0,ours_s202}/<dataset>/<identity>/`. A concept folder holds `14-token.pt` and `14-lmhead.pt`, each [17, 5120]:
   the rows of `<identity>`, `<token0>` … `<token15>` for the input embedding and the LM head of LLaVA-1.5-13B. Score it
   with `score --identity <identity> --concept NAME=<folder>`; `read_concept` in `yollava_victim.py` checks the files
@@ -161,8 +162,8 @@ python -m eval.aggregate --input yollava_dataset=scores/yollava_dataset --input 
 | Item | Used by | Where to get it |
 |---|---|---|
 | Benchmark photos, protected images (white-box and black-box), MyVLM captions + 9 Q&A per photo, Yo'LLaVA training JSONs + negatives, target-absent photos, album order, questions | everything | [PIRBench](https://huggingface.co/datasets/iabhishekbasu/PIRBench) |
-| Our Yo'LLaVA concepts (reactive: all 25 identities; proactive: model seeds 42–45 × Clean / Ours; black-box proactive) | Yo'LLaVA | [anti-persona-eval-models](https://huggingface.co/iabhishekbasu/anti-persona-eval-models) |
-| Our MyVLM `sks` concepts (reactive; proactive Clean / Ours; black-box proactive) | MyVLM | [anti-persona-eval-models](https://huggingface.co/iabhishekbasu/anti-persona-eval-models) |
+| Our Yo'LLaVA concepts (reactive: all 25 identities; proactive: model seeds 42–45 × Clean / Ours; black-box proactive) | Yo'LLaVA | [anti-persona-checkpoints](https://huggingface.co/iabhishekbasu/anti-persona-checkpoints) |
+| Our MyVLM `sks` concepts (reactive; proactive Clean / Ours; black-box proactive) | MyVLM | [anti-persona-checkpoints](https://huggingface.co/iabhishekbasu/anti-persona-checkpoints) |
 | Yo'LLaVA authors' concepts, Yo'LLaVA dataset (except yuheng), `best` checkpoint | reactive Yo'LLaVA | the authors' Google Drive folder; `python scripts/download_yollava_authors.py --out <folder>` downloads and checks the 18 files (sha256 in `scripts/checksums/yollava_authors.sha256`) |
 | LLaVA-1.5-13B | Yo'LLaVA | `liuhaotian/llava-v1.5-13b` (Hugging Face) |
 | LLaVA-1.6-Vicuna-7B | MyVLM | `liuhaotian/llava-v1.6-vicuna-7b` (Hugging Face; hub name or `MYVLM_LLAVA_PATH`) |

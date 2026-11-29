@@ -1,5 +1,7 @@
 # MyVLM victim (eval/reactive_myvlm.py, eval/proactive_myvlm.py, victims/myvlm). Use a separate environment.
-# Install PyTorch for your platform FIRST (CUDA or ROCm; tested: torch 2.1.2 + torchvision 0.16), then keep it pinned:
+# Install PyTorch for your platform FIRST (tested: torch 2.1.2 + torchvision 0.16.2; AMD ROCm:
+#   pip install torch==2.1.2+rocm5.6 torchvision==0.16.2+rocm5.6 --index-url https://download.pytorch.org/whl/rocm5.6
+# ), then keep it pinned:
 #   python -c "import torch, torchvision; print(f'torch=={torch.__version__}\ntorchvision=={torchvision.__version__}')" > torch-pin.txt
 #   pip install -r requirements-myvlm.txt -c torch-pin.txt
 # MyVLM imports its BLIP-2 and MiniGPT-4 wrappers even for the LLaVA backbone, hence omegaconf, iopath, webdataset,
