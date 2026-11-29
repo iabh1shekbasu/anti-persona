@@ -7,29 +7,15 @@ from PIL import Image
 
 from concept_embedding_training import data_utils
 from concept_embedding_training.data_utils import Data, EmbeddingData, load_data
-from concept_heads.clip.head import CLIPConceptHead
 from concept_heads.face_recognition import build_face_head
 from configs.inference_config import InferenceConfig
 from configs.train_config import EmbeddingTrainingConfig
 from inference.run_myvlm_inference import run_inference
-from myvlm import myblip2, myllava, myminigpt_v2
+from myvlm.backbones import myvlm_class, wrapper_class
 from myvlm.common import ConceptType, VLM_TO_LAYER, seed_everything, VLM_TO_PROMPTS, PersonalizationTask, VLMType, \
     CLIP_MODEL_NAME
 from myvlm.myvlm import MyVLM
-from vlms.blip2_wrapper import BLIP2Wrapper
-from vlms.llava_wrapper import LLaVAWrapper
-from vlms.minigpt_wrapper import MiniGPTWrapper
 
-VLM_TYPE_TO_WRAPPER = {
-    VLMType.BLIP2: BLIP2Wrapper,
-    VLMType.LLAVA: LLaVAWrapper,
-    VLMType.MINIGPT_V2: MiniGPTWrapper
-}
-VLM_TYPE_TO_MYVLM = {
-    VLMType.BLIP2: myblip2.MyBLIP2,
-    VLMType.LLAVA: myllava.MyLLaVA,
-    VLMType.MINIGPT_V2: myminigpt_v2.MyMiniGPT_v2
-}
 
 
 @pyrallis.wrap()
@@ -41,11 +27,12 @@ def main(cfg: EmbeddingTrainingConfig):
     print('\n' + pyrallis.dump(cfg))
 
     # Load the VLM wrapper
-    vlm_wrapper = VLM_TYPE_TO_WRAPPER[cfg.vlm_type](device=cfg.device, torch_dtype=cfg.torch_dtype)
+    vlm_wrapper = wrapper_class(cfg.vlm_type)(device=cfg.device, torch_dtype=cfg.torch_dtype)
 
     # Load the concept head that was previously trained
     if cfg.concept_type == ConceptType.OBJECT:
         head_path = cfg.concept_head_path / f'{CLIP_MODEL_NAME}-{cfg.concept_name}-step-{cfg.classifier_step}.pt'
+        from concept_heads.clip.head import CLIPConceptHead  # imported only for object concepts (needs open_clip)
         concept_head = CLIPConceptHead(head_path)
     else:
         concept_head = build_face_head(cfg.face_head)
@@ -60,7 +47,7 @@ def main(cfg: EmbeddingTrainingConfig):
             additional_vqa_data = data_utils.load_additional_vqa_data(cfg=cfg)
 
     # Get the MyVLM model and give it the VLM we want to personalize
-    myvlm = VLM_TYPE_TO_MYVLM[cfg.vlm_type](vlm=vlm_wrapper,
+    myvlm = myvlm_class(cfg.vlm_type)(vlm=vlm_wrapper,
                                             layer=VLM_TO_LAYER[cfg.vlm_type],
                                             concept_name=cfg.concept_name,
                                             cfg=cfg)

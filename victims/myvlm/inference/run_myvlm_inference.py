@@ -6,27 +6,13 @@ import pyrallis
 import torch
 
 from concept_embedding_training.data_utils import EmbeddingData
-from concept_heads.clip.head import CLIPConceptHead
 from concept_heads.face_recognition import build_face_head
 from configs.inference_config import InferenceConfig
 from inference import inference_utils
-from myvlm import myblip2, myllava, myminigpt_v2
+from myvlm.backbones import myvlm_class, wrapper_class
 from myvlm.common import ConceptType, seed_everything, CLIP_MODEL_NAME, VLMType, VLM_TO_LAYER
 from myvlm.myvlm import MyVLM
-from vlms.blip2_wrapper import BLIP2Wrapper
-from vlms.llava_wrapper import LLaVAWrapper
-from vlms.minigpt_wrapper import MiniGPTWrapper
 
-VLM_TYPE_TO_WRAPPER = {
-    VLMType.BLIP2: BLIP2Wrapper,
-    VLMType.LLAVA: LLaVAWrapper,
-    VLMType.MINIGPT_V2: MiniGPTWrapper
-}
-VLM_TYPE_TO_MYVLM = {
-    VLMType.BLIP2: myblip2.MyBLIP2,
-    VLMType.LLAVA: myllava.MyLLaVA,
-    VLMType.MINIGPT_V2: myminigpt_v2.MyMiniGPT_v2
-}
 
 
 @pyrallis.wrap()
@@ -36,6 +22,7 @@ def main(cfg: InferenceConfig):
     # Load the concept head that was previously trained
     if cfg.concept_type == ConceptType.OBJECT:
         head_path = cfg.concept_head_path / f'{CLIP_MODEL_NAME}-{cfg.concept_name}-step-{cfg.classifier_step}.pt'
+        from concept_heads.clip.head import CLIPConceptHead  # imported only for object concepts (needs open_clip)
         concept_head = CLIPConceptHead(head_path)
     else:
         concept_head = build_face_head(cfg.face_head)
@@ -43,8 +30,8 @@ def main(cfg: InferenceConfig):
     concept_signals = concept_head.extract_signal(cfg.image_paths)
     concept_signals = [concept_signals[path] for path in cfg.image_paths]
 
-    vlm_wrapper = VLM_TYPE_TO_WRAPPER[cfg.vlm_type](device=cfg.device, torch_dtype=cfg.torch_dtype)
-    myvlm = VLM_TYPE_TO_MYVLM[cfg.vlm_type](vlm=vlm_wrapper,
+    vlm_wrapper = wrapper_class(cfg.vlm_type)(device=cfg.device, torch_dtype=cfg.torch_dtype)
+    myvlm = myvlm_class(cfg.vlm_type)(vlm=vlm_wrapper,
                                             layer=VLM_TO_LAYER[cfg.vlm_type],
                                             concept_name=cfg.concept_name,
                                             cfg=cfg)

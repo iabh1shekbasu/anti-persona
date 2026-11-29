@@ -201,9 +201,8 @@ python scripts/image_quality.py --pirbench PIRBench                             
 - **GPUs.** `--gpus` sets `CUDA_VISIBLE_DEVICES` and `HIP_VISIBLE_DEVICES` per job. Under Slurm, give the step all the
   GPUs you list (e.g. `srun --gres=gpu:4 ...`); a job that sees only GPU 0 of a shared step puts every job on one GPU.
   A Yo'LLaVA job holds LLaVA-1.5-13B in fp16 (about 27 GB of weights), a MyVLM job LLaVA-1.6-7B (about 14 GB).
-- **bitsandbytes on ROCm.** Every MyVLM log on an AMD GPU starts with a bitsandbytes traceback (`Could not load
-  bitsandbytes native library ... torch.version.cuda.split ... CUDA Setup failed`). It is harmless: MyVLM runs its
-  backbone in fp16 and never uses bitsandbytes.
+- **bitsandbytes.** The MyVLM environment does not need it: the backbone runs in fp16. If it is installed anyway, on an
+  AMD GPU it prints a harmless traceback (`Could not load bitsandbytes native library ... CUDA Setup failed`).
 - **CPU.** MyVLM's face head runs on the CPU (onnxruntime); its threads are capped at `ANTI_PERSONA_ORT_THREADS`
   (default: the process's CPUs, at most 4). Give each MyVLM job a few CPUs.
 - **Cost** (MI210): Yo'LLaVA tables about 8 GPU-hours together, MyVLM tables about 24 (mostly face detection).

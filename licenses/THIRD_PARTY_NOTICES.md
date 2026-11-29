@@ -21,7 +21,10 @@ under Apache-2.0 / BSD as noted in that file.
 `victims/myvlm/vlms/` is MyVLM's `vlms/` folder from snap-research/MyVLM at commit `0a2a814`, with the two changes the
 paper's runs used: `vlms/llava_wrapper.py` loads LLaVA-1.6-Vicuna-7B without quantization (fp16, `load_4bit=False`;
 upstream: 4-bit) and accepts a local copy through `MYVLM_LLAVA_PATH`; `vlms/llava/model/multimodal_projector/builder.py`
-casts the projector input to the projector's dtype. `victims/myvlm/_runtime.py`, `infer_myvlm.py` and
+casts the projector input to the projector's dtype. In `concept_embedding_training/train.py` and
+`inference/run_myvlm_inference.py`, the BLIP-2 / MiniGPT-v2 backbones and the CLIP object head are imported only
+when selected (`victims/myvlm/myvlm/backbones.py`), so the LLaVA path needs none of their packages; nothing else
+changes. `victims/myvlm/_runtime.py`, `infer_myvlm.py` and
 `train_vqa_fixed.py` are ours (MIT); they run MyVLM's own scripts unchanged.
 
 If you need a permissively (MIT/Apache) licensed subset, use only `anti_persona/`

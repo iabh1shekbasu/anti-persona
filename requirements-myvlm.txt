@@ -4,8 +4,8 @@
 # ), then keep it pinned:
 #   python -c "import torch, torchvision; print(f'torch=={torch.__version__}\ntorchvision=={torchvision.__version__}')" > torch-pin.txt
 #   pip install -r requirements-myvlm.txt -c torch-pin.txt
-# MyVLM imports its BLIP-2 and MiniGPT-4 wrappers even for the LLaVA backbone, hence omegaconf, iopath, webdataset,
-# decord, open_clip_torch, timm, peft and bitsandbytes (the LLaVA backbone itself is loaded in fp16, not 4-bit).
+# The LLaVA backbone is loaded in fp16; the BLIP-2 / MiniGPT-v2 backbones and the CLIP object head of MyVLM are
+# imported only when selected, so their extra packages are not needed here.
 transformers==4.37.2
 tokenizers==0.15.2
 accelerate==0.28.0
@@ -17,17 +17,6 @@ numpy>=1.24,<2
 pillow==10.4.0
 pyyaml
 pyrallis==0.3.1
-omegaconf==2.3.0
-iopath==0.1.10
-pandas==2.3.3
-webdataset==0.2.86
-decord==0.6.0
-peft==0.2.0
-open_clip_torch==2.24.0
-timm==0.9.16
-einops==0.8.2
-ftfy
-bitsandbytes==0.45.5
 insightface==0.7.3
 onnxruntime==1.23.2
 opencv-python-headless==4.11.0.86
