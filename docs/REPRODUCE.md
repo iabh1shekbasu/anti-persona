@@ -247,6 +247,14 @@ protected/ours/proactive/seed0/Emma --method ours_s0` (and `seed202`, `ours_s202
 If MyVLM refuses the album, the refusal rule ([eval/README.md](../eval/README.md#myvlm)) takes over and `CONCEPT.json`
 records the dropped and the chosen photos.
 
+- **Retraining is deterministic on a fixed setup, not across setups.** Training the same concept twice with the same
+  software stack gives the same bytes: Emma (seed 42) retrained on two different MI210 GPUs of one machine, with the
+  `+rocm5.6` build above, gave byte-identical Yo'LLaVA and MyVLM checkpoints. Against the released concepts, which
+  were trained on a different software stack, the bytes differ: the Yo'LLaVA LM-head rows had cosine 0.994 to the
+  released ones and the concept-token rows 0.23; on the protected photos the two concepts answered the same (8 of 8
+  not recognised), on the clean photos they differed on 2 of 8, and MyVLM gave the same answer on every photo.
+  Reproduce the tables with the released checkpoints; a concept retrained on another setup agrees by score, within a
+  few photos per person, not by tensor.
 - Each new concept is scored with the same commands as a released one (`--checkpoint-dir`, `--concept NAME=<folder>`).
 - `train --dry-run` (Yo'LLaVA) checks every input and prints the trainer's command without running it.
 
