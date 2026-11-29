@@ -30,7 +30,7 @@ Every table marked **(script)** is rebuilt from the released images and models b
 | Proactive, MyVLM | **84.5 ± 0.3** | 17.0 | `proactive_myvlm` |
 | Black-box, reactive Yo'LLaVA (6 held-out surrogates) | **74.0 ± 0.4** | 20.6 | `blackbox_reactive_yollava` |
 | Black-box, reactive MyVLM | **94.4 ± 0.3** | 31.5 | `blackbox_reactive_myvlm` |
-| Black-box, proactive Yo'LLaVA | **89.2 ± 1.3** | — | `blackbox_proactive_yollava` |
+| Black-box, proactive Yo'LLaVA | **89.2 ± 1.3** | 20.6 | `blackbox_proactive_yollava` |
 | Black-box, proactive MyVLM | **87.0 ± 0.7** | 17.0 | `blackbox_proactive_myvlm` |
 | After JPEG Q85 (reactive Yo'LLaVA) | **78.5 ± 2.1** | 6.1 | `reactive_yollava` |
 | Image quality (330 images) | PSNR 38.81 dB, SSIM 0.9453, LPIPS-Alex 0.0555 | — | `scripts/image_quality.py` |

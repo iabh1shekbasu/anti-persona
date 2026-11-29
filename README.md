@@ -45,7 +45,7 @@ tables in [docs/RESULTS.md](docs/RESULTS.md).
 | Reactive · MyVLM | **94.8 ± 0.9** | 31.5 |
 | Proactive · Yo'LLaVA | **93.4 ± 0.6** | 26.8 |
 | Proactive · MyVLM | **84.5 ± 0.3** | 17.0 |
-| Black-box · Yo'LLaVA (reactive / proactive) | **74.0 ± 0.4** / **89.2 ± 1.3** | 20.6 / – |
+| Black-box · Yo'LLaVA (reactive / proactive) | **74.0 ± 0.4** / **89.2 ± 1.3** | 20.6 / 20.6 |
 | Black-box · MyVLM (reactive / proactive) | **94.4 ± 0.3** / **87.0 ± 0.7** | 31.5 / 17.0 |
 | JPEG Q85 · Yo'LLaVA | **78.5 ± 2.1** | 6.1 |
 
